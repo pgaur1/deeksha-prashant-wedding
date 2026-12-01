@@ -1519,13 +1519,20 @@
   }
 
   const heroSection = document.querySelector('.hero-section');
-  const heroObserver = new IntersectionObserver((entries, observer) => {
-    if (entries[0].isIntersecting) {
-      startHeroTypewriter();
-      observer.disconnect();
-    }
-  }, { threshold: 0.2 });
-  heroObserver.observe(heroSection);
+  let heroRevealStarted = false;
+  function startHeroRevealAtSectionCenter() {
+    if (heroRevealStarted) return;
+    const section = heroSection.getBoundingClientRect();
+    if (section.top + section.height / 2 > window.innerHeight / 2) return;
+
+    heroRevealStarted = true;
+    window.removeEventListener('scroll', startHeroRevealAtSectionCenter);
+    window.removeEventListener('resize', startHeroRevealAtSectionCenter);
+    startHeroTypewriter();
+  }
+
+  window.addEventListener('scroll', startHeroRevealAtSectionCenter, { passive: true });
+  window.addEventListener('resize', startHeroRevealAtSectionCenter);
 
   /* ================= 2. FALLING ROSE PETALS PARTICLE SYSTEM ================= */
   (function initPetals() {
