@@ -1485,7 +1485,6 @@
     document.getElementById('videoStage').classList.add('ended');
     document.documentElement.classList.remove('video-intro-locked');
     document.body.classList.remove('video-intro-locked');
-    startHeroTypewriter();
   });
 
   function typeText(elementId, cursorId, text, speed, callback) {
@@ -1518,6 +1517,15 @@
       }, 280);
     });
   }
+
+  const heroSection = document.querySelector('.hero-section');
+  const heroObserver = new IntersectionObserver((entries, observer) => {
+    if (entries[0].isIntersecting) {
+      startHeroTypewriter();
+      observer.disconnect();
+    }
+  }, { threshold: 0.2 });
+  heroObserver.observe(heroSection);
 
   /* ================= 2. FALLING ROSE PETALS PARTICLE SYSTEM ================= */
   (function initPetals() {
