@@ -115,8 +115,14 @@
     inset: 0;
     z-index: 1;
     pointer-events: none;
-    opacity: 1;
+    opacity: 0;
+    visibility: hidden;
     transition: opacity 0.45s ease, visibility 0.45s ease;
+  }
+
+  .video-stage.ready .video-cover-content {
+    opacity: 1;
+    visibility: visible;
   }
 
   .video-stage.playing .video-cover-content {
@@ -1458,10 +1464,54 @@
 <script>
   /* ================= 1. VIDEO OPEN & TYPEWRITER HERO SEQUENCE ================= */
   let invitationVideoStarted = false;
+  const openingVideo = document.getElementById('openingVideo');
+  const openingStage = document.getElementById('videoStage');
+  const openingVideoError = document.getElementById('videoPlayError');
+  let openingVideoFrameReady = openingVideo.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA;
+  let openingFontsReady = false;
+
+  function showOpeningPromptWhenReady() {
+    if (openingVideoFrameReady && openingFontsReady) {
+      openingStage.classList.add('ready');
+    }
+  }
+
+  function handleOpeningVideoFrame() {
+    openingVideoFrameReady = true;
+    showOpeningPromptWhenReady();
+  }
+
+  function handleOpeningVideoError() {
+    openingVideoFrameReady = true;
+    openingVideoError.textContent = 'The video could not load. Please check your connection and try again.';
+    openingVideoError.hidden = false;
+    showOpeningPromptWhenReady();
+  }
+
+  if (openingVideoFrameReady) {
+    handleOpeningVideoFrame();
+  } else if (openingVideo.error) {
+    handleOpeningVideoError();
+  } else {
+    openingVideo.addEventListener('loadeddata', handleOpeningVideoFrame, { once: true });
+    openingVideo.addEventListener('error', handleOpeningVideoError, { once: true });
+  }
+
+  Promise.all([
+    document.fonts.load('400 56px "Great Vibes"'),
+    document.fonts.load('italic 600 24px "Cormorant Garamond"')
+  ]).then(() => {
+    openingFontsReady = true;
+    showOpeningPromptWhenReady();
+  }).catch(error => {
+    console.error('Unable to load the invitation opening fonts:', error);
+    openingFontsReady = true;
+    showOpeningPromptWhenReady();
+  });
 
   async function startInvitationVideo() {
     if (invitationVideoStarted) return;
-    const video = document.getElementById('openingVideo');
+    const video = openingVideo;
     const button = document.getElementById('videoPlayButton');
     const errorMessage = document.getElementById('videoPlayError');
     button.disabled = true;
@@ -1470,7 +1520,7 @@
     try {
       await video.play();
       invitationVideoStarted = true;
-      document.getElementById('videoStage').classList.add('playing');
+      openingStage.classList.add('playing');
     } catch (error) {
       button.disabled = false;
       errorMessage.textContent = 'The video could not start. Please tap to try again.';
