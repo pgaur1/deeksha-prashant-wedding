@@ -281,6 +281,31 @@
     animation: bounceDown 1.8s infinite;
   }
 
+  .music-retry-button {
+    position: absolute;
+    right: 0;
+    bottom: max(66px, calc(env(safe-area-inset-bottom) + 60px));
+    left: 0;
+    z-index: 4;
+    width: fit-content;
+    margin: 0 auto;
+    padding: 8px 14px;
+    border: 1px solid rgba(255, 255, 255, 0.72);
+    border-radius: 999px;
+    color: #FFF;
+    background: rgba(23, 20, 18, 0.58);
+    font-family: 'Montserrat', sans-serif;
+    font-size: 10px;
+    letter-spacing: 1px;
+    cursor: pointer;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+  }
+
+  .music-retry-button:focus-visible {
+    outline: 2px solid #FFF;
+    outline-offset: 3px;
+  }
+
   @media (max-height: 620px) {
     .video-cover-title { top: 56%; }
     .video-play-button { top: 68%; }
@@ -1160,6 +1185,9 @@
     <video class="opening-video" id="openingVideo" poster="opening-poster.jpg" muted playsinline preload="auto" aria-label="Wedding invitation opening video">
       <source src="opening-video.mp4" type="video/mp4">
     </video>
+    <audio id="backgroundMusic" loop preload="auto" aria-label="Wedding invitation background music">
+      <source src="ReelAudio-39628.mp3" type="audio/mpeg">
+    </audio>
 
     <div class="video-cover-content">
       <h1 class="video-cover-title">You&rsquo;re<br>Invited</h1>
@@ -1174,6 +1202,7 @@
     </div>
 
     <div class="video-scroll-cue" aria-hidden="true">Scroll down to continue<span>&darr;</span></div>
+    <button class="music-retry-button" id="musicRetryButton" type="button" onclick="retryBackgroundMusic()" hidden>Tap to start music</button>
   </section>
 
 <div class="mobile-frame">
@@ -1466,8 +1495,11 @@
   /* ================= 1. VIDEO OPEN & TYPEWRITER HERO SEQUENCE ================= */
   let invitationVideoStarted = false;
   const openingVideo = document.getElementById('openingVideo');
+  const backgroundMusic = document.getElementById('backgroundMusic');
   const openingStage = document.getElementById('videoStage');
   const openingVideoError = document.getElementById('videoPlayError');
+  const musicRetryButton = document.getElementById('musicRetryButton');
+  let backgroundMusicFailed = false;
   const openingPoster = new Image();
   let openingPosterReady = false;
   let openingFontsReady = false;
@@ -1521,15 +1553,47 @@
     button.disabled = true;
     errorMessage.hidden = true;
 
+    let musicPlayback;
+    try {
+      musicPlayback = backgroundMusic.play();
+    } catch (error) {
+      backgroundMusicFailed = true;
+      console.error('Unable to play the wedding invitation background music:', error);
+    }
+
+    if (musicPlayback) {
+      musicPlayback.then(() => {
+        backgroundMusicFailed = false;
+        musicRetryButton.hidden = true;
+      }).catch(error => {
+        backgroundMusicFailed = true;
+        console.error('Unable to play the wedding invitation background music:', error);
+        if (invitationVideoStarted) musicRetryButton.hidden = false;
+      });
+    }
+
     try {
       await video.play();
       invitationVideoStarted = true;
       openingStage.classList.add('playing');
+      if (backgroundMusicFailed) musicRetryButton.hidden = false;
     } catch (error) {
+      backgroundMusic.pause();
+      backgroundMusic.currentTime = 0;
       button.disabled = false;
       errorMessage.textContent = 'The video could not start. Please tap to try again.';
       errorMessage.hidden = false;
       console.error('Unable to play the wedding invitation video:', error);
+    }
+  }
+
+  async function retryBackgroundMusic() {
+    try {
+      await backgroundMusic.play();
+      backgroundMusicFailed = false;
+      musicRetryButton.hidden = true;
+    } catch (error) {
+      console.error('Unable to retry the wedding invitation background music:', error);
     }
   }
 
