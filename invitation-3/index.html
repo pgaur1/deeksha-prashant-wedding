@@ -14,6 +14,7 @@
 <meta name="twitter:image" content="https://pgaur1.github.io/deeksha-prashant-wedding/invitation-3/invite-preview.jpg">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Deeksha & Prashant — Wedding Invitation</title>
+<link rel="preload" as="image" href="opening-poster.jpg">
 <link href="assets/fonts/fonts.css" rel="stylesheet">
 <style>
   :root {
@@ -1156,7 +1157,7 @@
 <body class="video-intro-locked">
 
   <section class="video-stage" id="videoStage" aria-label="Wedding invitation video opening">
-    <video class="opening-video" id="openingVideo" muted playsinline preload="auto" aria-label="Wedding invitation opening video">
+    <video class="opening-video" id="openingVideo" poster="opening-poster.jpg" muted playsinline preload="auto" aria-label="Wedding invitation opening video">
       <source src="opening-video.mp4" type="video/mp4">
     </video>
 
@@ -1467,34 +1468,37 @@
   const openingVideo = document.getElementById('openingVideo');
   const openingStage = document.getElementById('videoStage');
   const openingVideoError = document.getElementById('videoPlayError');
-  let openingVideoFrameReady = openingVideo.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA;
+  const openingPoster = new Image();
+  let openingPosterReady = false;
   let openingFontsReady = false;
 
   function showOpeningPromptWhenReady() {
-    if (openingVideoFrameReady && openingFontsReady) {
+    if (openingPosterReady && openingFontsReady) {
       openingStage.classList.add('ready');
     }
   }
 
-  function handleOpeningVideoFrame() {
-    openingVideoFrameReady = true;
+  function handleOpeningPosterLoad() {
+    openingPosterReady = true;
     showOpeningPromptWhenReady();
   }
 
-  function handleOpeningVideoError() {
-    openingVideoFrameReady = true;
-    openingVideoError.textContent = 'The video could not load. Please check your connection and try again.';
+  function handleOpeningPosterError() {
+    openingPosterReady = true;
+    openingVideoError.textContent = 'The preview image could not load. Tap to try starting the video.';
     openingVideoError.hidden = false;
     showOpeningPromptWhenReady();
   }
 
-  if (openingVideoFrameReady) {
-    handleOpeningVideoFrame();
-  } else if (openingVideo.error) {
-    handleOpeningVideoError();
-  } else {
-    openingVideo.addEventListener('loadeddata', handleOpeningVideoFrame, { once: true });
-    openingVideo.addEventListener('error', handleOpeningVideoError, { once: true });
+  openingPoster.addEventListener('load', handleOpeningPosterLoad, { once: true });
+  openingPoster.addEventListener('error', handleOpeningPosterError, { once: true });
+  openingPoster.src = openingVideo.poster;
+  if (openingPoster.complete) {
+    if (openingPoster.naturalWidth > 0) {
+      handleOpeningPosterLoad();
+    } else {
+      handleOpeningPosterError();
+    }
   }
 
   Promise.all([
